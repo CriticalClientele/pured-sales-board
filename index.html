@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Pured Sales Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,500&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="sb">
+  <header class="sb-head">
+    <h1 class="sb-title">Pured Sales Board</h1>
+    <p class="sb-take" id="takeaway"><span id="take-cash">—</span> collected from <span id="take-closes">—</span> new closes, <span id="take-period">last 90 days</span>.</p>
+    <p class="sb-sub">Inner Circle student sales from the closers' EOC form. Updates every time this page opens.</p>
+    <p class="sb-warn" id="stale-warning" hidden><b>EOCs are behind.</b> The last call logged was <span id="last-logged">—</span>. Calls after that date are not counted until the closers submit them.</p>
+    <p class="sb-error" id="load-error" hidden>The sales sheet did not load. Refresh the page; if it keeps happening, the sheet may have been unpublished.</p>
+  </header>
+
+  <div class="sb-controls">
+    <label for="period-select">Period
+      <select id="period-select"></select>
+    </label>
+    <label for="closer-select">Closer
+      <select id="closer-select"><option value="">All closers</option></select>
+    </label>
+  </div>
+
+  <section class="sb-tiles" aria-label="Headline numbers">
+    <div class="sb-tile"><span class="sb-tile-label">Cash collected</span><span class="sb-tile-value" id="t-cash">—</span><span class="sb-tile-note">Includes plan payments</span></div>
+    <div class="sb-tile"><span class="sb-tile-label">New closes</span><span class="sb-tile-value" id="t-closes">—</span><span class="sb-tile-note">Plan payments not counted</span></div>
+    <div class="sb-tile"><span class="sb-tile-label">Close rate</span><span class="sb-tile-value" id="t-close-rate">—</span><span class="sb-tile-note">Closes ÷ calls taken</span></div>
+    <div class="sb-tile"><span class="sb-tile-label">Show rate</span><span class="sb-tile-value" id="t-show-rate">—</span><span class="sb-tile-note">Reads high: no-shows mostly unlogged</span></div>
+    <div class="sb-tile"><span class="sb-tile-label">Cash per call taken</span><span class="sb-tile-value" id="t-cpc">—</span><span class="sb-tile-note">Our #1 sales number</span></div>
+    <div class="sb-tile"><span class="sb-tile-label">Paid in full</span><span class="sb-tile-value" id="t-pif">—</span><span class="sb-tile-note">Estimated: close with $3,000+ cash</span></div>
+  </section>
+
+  <section class="sb-card">
+    <h2>Closers</h2>
+    <div class="sb-scroll">
+      <table class="sb-table">
+        <thead><tr><th>Closer</th><th>Calls set</th><th>Taken</th><th>Show rate</th><th>Closed</th><th>Close rate</th><th>PIF</th><th>PIF %</th><th>Cash</th><th>Cash / call</th></tr></thead>
+        <tbody id="closers"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="sb-grid2">
+    <section class="sb-card">
+      <h2>Setters</h2>
+      <div class="sb-scroll">
+        <table class="sb-table">
+          <thead><tr><th>Setter</th><th>Calls set</th><th>Taken</th><th>Closed</th><th>Close rate</th><th>Cash</th></tr></thead>
+          <tbody id="setters"></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="sb-card">
+      <h2>How new closes paid</h2>
+      <p class="sb-sub">Paid in full vs. payment plan or deposit, by number of closes.</p>
+      <div id="mix" class="sb-mix"></div>
+    </section>
+  </div>
+
+  <section class="sb-card">
+    <h2>Cash by month</h2>
+    <p class="sb-sub">Every month on record, for the closer picked above.</p>
+    <div id="monthly" class="sb-chart"></div>
+  </section>
+
+  <section class="sb-patterns">
+    <div class="sb-head">
+      <h2 class="sb-h2">Call patterns</h2>
+      <p class="sb-sub">What prospects want and what decided each call, coded from the full Fathom recordings for the period and closer picked above. <span id="pat-count">—</span> recorded calls coded. Updated when Claude re-codes new recordings (last: <span id="pat-updated">—</span>).</p>
+    </div>
+    <div class="sb-grid2">
+      <section class="sb-card"><h2>What they want</h2><p class="sb-sub">Main goal the prospect gave, all calls taken.</p><div class="sb-bars" id="pat-motivation"></div></section>
+      <section class="sb-card"><h2>What ended calls that didn't close</h2><p class="sb-sub">The deciding reason on calls taken that did not close.</p><div class="sb-bars" id="pat-ended"></div></section>
+      <section class="sb-card"><h2>Objections raised</h2><p class="sb-sub">Share of calls taken where each came up. A call can have several.</p><div class="sb-bars" id="pat-objections"></div></section>
+      <section class="sb-card"><h2>Objections the closer got past</h2><p class="sb-sub">How often each came up and how often the closer moved past it.</p>
+        <div class="sb-scroll"><table class="sb-table"><thead><tr><th>Objection</th><th>Came up</th><th>Got past</th><th>Rate</th></tr></thead><tbody id="pat-handled"></tbody></table></div></section>
+      <section class="sb-card"><h2>How closes paid</h2><p class="sb-sub">Payment method on closes and deposits.</p><div class="sb-bars" id="pat-payment"></div></section>
+      <section class="sb-card"><h2>Close rate by experience</h2><p class="sb-sub">Calls taken, split by whether the prospect already makes UGC.</p>
+        <div class="sb-scroll"><table class="sb-table"><thead><tr><th>Prospect</th><th>Taken</th><th>Closed</th><th>Close rate</th></tr></thead><tbody id="pat-exp"></tbody></table></div></section>
+    </div>
+  </section>
+
+  <details>
+    <summary>How these numbers are counted</summary>
+    <ul>
+      <li>Source: the closers' EOC form, one row per form submitted. Test entries are left out. No prospect names, notes or recordings are on this page.</li>
+      <li>New close: outcome "Taken - Closed". Rows marked as a plan payment count toward cash but are not a new close or a call.</li>
+      <li>Deposit Collected: its cash counts, but it is not a close.</li>
+      <li>Calls set = calls taken + no-shows logged. Show rate = taken ÷ calls set. No-shows are mostly not logged, so it reads high.</li>
+      <li>Paid in full is estimated: a new close with $3,000 or more collected on the call.</li>
+    </ul>
+  </details>
+  <p class="sb-foot" id="foot">—</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
