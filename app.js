@@ -110,11 +110,12 @@
   const countBy = (rs, fn) => { const m = new Map(); rs.forEach((r) => [].concat(fn(r)).forEach((k) => m.set(k, (m.get(k) || 0) + 1))); return m; };
   const toItems = (m, denom) => Array.from(m, ([label, n]) => ({ label, n, share: denom ? n / denom : 0 })).sort((a, b) => b.n - a.n);
 
-  function drawMonthly(rs) {
-    const el = $('monthly'); el.replaceChildren();
+  function drawMonthly(rs) { drawMonthlyInto('monthly', rs, 'No EOCs on record.'); }
+  function drawMonthlyInto(id, rs, emptyText) {
+    const el = $(id); el.replaceChildren();
     const rows = Array.from(d3.rollup(rs, (v) => ({ cash: d3.sum(v, (r) => r.cash), closes: d3.sum(v, (r) => r.closed) }), (r) => r.date.slice(0, 7)),
       ([month, o]) => ({ month, ...o })).sort((a, b) => (a.month < b.month ? -1 : 1));
-    if (!rows.length) { el.textContent = 'No EOCs on record.'; return; }
+    if (!rows.length) { el.textContent = emptyText; return; }
     const w = el.clientWidth || 600, h = 230, ml = 52;
     const fmtM = (k) => d3.utcFormat('%b %y')(new Date(k + '-01T00:00:00Z'));
     const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.cash) || 1]).nice().range([h - 26, 10]);
@@ -170,6 +171,59 @@
     }).filter((r) => r.taken), [['experience'], ['taken', int], ['closes', int], ['rate', pct]], none);
   }
 
+  // ---------- brands ----------
+  const bstate = { period: 'last-90', closer: '' };
+  let brands = [];
+  function toBrandCalls(grid) {
+    if (!grid.length) return [];
+    const head = grid.shift().map((h) => h.trim().toLowerCase());
+    const col = (n) => head.findIndex((h) => h.startsWith(n));
+    const ix = { date: col('date'), closer: col('closer'), outcome: col('outcome'), cash: col('cash') };
+    const get = (r, k) => (ix[k] >= 0 && r[ix[k]] != null ? String(r[ix[k]]).trim() : '');
+    return grid.filter((r) => r.some((x) => x.trim() !== '')).map((r) => {
+      const o = get(r, 'outcome').toLowerCase();
+      const noShow = /no.?show/.test(o);
+      const signed = /^signed|\bsigned\b/.test(o) && !/not/.test(o);
+      const follow = /follow/.test(o);
+      return {
+        date: isoDate(get(r, 'date')), closer: get(r, 'closer') || 'Unknown', cash: Number(get(r, 'cash').replace(/[^0-9.]/g, '')) || 0,
+        booked: o ? 1 : 0, taken: o && !noShow ? 1 : 0, closed: signed ? 1 : 0, follow: follow ? 1 : 0, pif: 0,
+      };
+    }).filter((r) => r.date);
+  }
+  function renderBrands() {
+    const [a, b] = range(bstate.period);
+    const mine = brands.filter((r) => !bstate.closer || r.closer === bstate.closer);
+    const rs = mine.filter((r) => r.date >= a && r.date <= b);
+    const t = roll(rs);
+    $('b-empty').hidden = brands.length > 0;
+    $('b-take-cash').textContent = money(t.cash); $('b-take-wins').textContent = int(t.closes); $('b-take-period').textContent = periodLabel(bstate.period);
+    $('b-cash').textContent = money(t.cash); $('b-wins').textContent = int(t.closes); $('b-close-rate').textContent = pct(t.closeRate);
+    $('b-show-rate').textContent = pct(t.showRate); $('b-cpc').textContent = money(t.cashPerTaken); $('b-avg').textContent = money(t.closes ? t.cash / t.closes : null);
+    const rows = groupRows(rs, 'closer').map((r) => ({ ...r, follow: d3.sum(r._total ? rs : rs.filter((x) => x.closer === r.closer), (x) => x.follow) }));
+    table('b-closers', rows, [['closer'], ['booked', int], ['taken', int], ['showRate', pct], ['closes', int], ['follow', int], ['closeRate', pct], ['cash', money], ['cashPerTaken', money]],
+      brands.length ? 'No brand EOCs logged in this period.' : 'No brand EOCs logged yet.');
+    drawMonthlyInto('b-monthly', mine, 'No brand EOCs on record yet.');
+  }
+  function setupBrandControls() {
+    const months = Array.from(new Set(brands.map((r) => r.date.slice(0, 7)))).sort().reverse();
+    const ps = $('b-period-select');
+    ps.replaceChildren(...PERIODS.map(([v, l]) => new Option(l, v)), ...months.map((m) => new Option(monthLabel(m), 'm:' + m)));
+    ps.value = bstate.period;
+    ps.onchange = () => { bstate.period = ps.value; renderBrands(); };
+    const cs = $('b-closer-select');
+    Array.from(new Set(brands.map((r) => r.closer))).sort().forEach((c) => cs.append(new Option(c, c)));
+    cs.onchange = () => { bstate.closer = cs.value; renderBrands(); };
+  }
+  function showTab(name) {
+    document.querySelectorAll('.sb-tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+    $('tab-students').hidden = name !== 'students';
+    $('tab-brands').hidden = name !== 'brands';
+    if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+    if (name === 'brands') renderBrands(); else render();
+  }
+  document.querySelectorAll('.sb-tabs button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
   // ---------- main render ----------
   function render() {
     try { localStorage.setItem('sb-filters', JSON.stringify(state)); } catch (e) { /* no storage */ }
@@ -197,14 +251,18 @@
     $('foot').textContent = 'Loaded ' + new Date().toLocaleString() + ' · ' + calls.length + ' EOC rows';
   }
 
+  const bust = (u) => u + (u.includes('?') ? '&' : '?') + 't=' + Date.now();
   Promise.all([
-    fetch(cfg.CSV_URL + (cfg.CSV_URL.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); }),
+    fetch(bust(cfg.CSV_URL), { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); }),
     fetch(cfg.PATTERNS_URL, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : { rows: [] })).catch(() => ({ rows: [] })),
-  ]).then(([csv, pat]) => {
+    cfg.BRAND_CSV_URL ? fetch(bust(cfg.BRAND_CSV_URL), { cache: 'no-store' }).then((r) => (r.ok ? r.text() : '')).catch(() => '') : Promise.resolve(''),
+  ]).then(([csv, pat, bcsv]) => {
     calls = toCalls(parseCSV(csv));
     patterns = pat.rows || [];
     patMeta = pat.updated || null;
-    setupControls(); render();
-    let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
+    brands = bcsv ? toBrandCalls(parseCSV(bcsv)) : [];
+    setupControls(); setupBrandControls();
+    showTab(location.hash === '#brands' ? 'brands' : 'students');
+    let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => ($('tab-brands').hidden ? render() : renderBrands()), 150); });
   }).catch(() => { $('load-error').hidden = false; });
 })();

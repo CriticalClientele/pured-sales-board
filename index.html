@@ -14,10 +14,19 @@
 <main class="sb">
   <header class="sb-head">
     <h1 class="sb-title">Pured Sales Board</h1>
-    <p class="sb-take" id="takeaway"><span id="take-cash">—</span> collected from <span id="take-closes">—</span> new closes, <span id="take-period">last 90 days</span>.</p>
-    <p class="sb-sub">Inner Circle student sales from the closers' EOC form. Updates every time this page opens.</p>
     <p class="sb-error" id="load-error" hidden>The sales sheet did not load. Refresh the page; if it keeps happening, the sheet may have been unpublished.</p>
   </header>
+
+  <nav class="sb-tabs" role="tablist" aria-label="Board">
+    <button type="button" role="tab" id="tabbtn-students" data-tab="students" aria-selected="true">Students</button>
+    <button type="button" role="tab" id="tabbtn-brands" data-tab="brands" aria-selected="false">Brands</button>
+  </nav>
+
+  <div class="sb-tab" id="tab-students">
+  <div class="sb-head">
+    <p class="sb-take" id="takeaway"><span id="take-cash">—</span> collected from <span id="take-closes">—</span> new closes, <span id="take-period">last 90 days</span>.</p>
+    <p class="sb-sub">Inner Circle student sales from the closers' EOC form. Updates every time this page opens.</p>
+  </div>
 
   <div class="sb-controls">
     <label for="period-select">Period
@@ -97,6 +106,49 @@
       <li>Paid in full is estimated: a new close with $3,000 or more collected on the call.</li>
     </ul>
   </details>
+  </div>
+
+  <div class="sb-tab" id="tab-brands" hidden>
+    <div class="sb-head">
+      <p class="sb-take"><span id="b-take-cash">—</span> collected from <span id="b-take-wins">—</span> brand deals closed, <span id="b-take-period">last 90 days</span>.</p>
+      <p class="sb-sub">Brand partner sales calls from the closers' Brand EOC form. Brand names are not shown here.</p>
+    </div>
+    <div class="sb-controls">
+      <label for="b-period-select">Period <select id="b-period-select"></select></label>
+      <label for="b-closer-select">Closer <select id="b-closer-select"><option value="">All closers</option></select></label>
+    </div>
+    <p class="sb-empty" id="b-empty" hidden>No brand EOCs logged yet. This tab fills in as soon as the first brand call is logged on the Brand EOC form.</p>
+    <section class="sb-tiles" aria-label="Brand headline numbers">
+      <div class="sb-tile"><span class="sb-tile-label">Cash collected</span><span class="sb-tile-value" id="b-cash">—</span><span class="sb-tile-note">From brand calls</span></div>
+      <div class="sb-tile"><span class="sb-tile-label">Deals closed</span><span class="sb-tile-value" id="b-wins">—</span><span class="sb-tile-note">Outcome "Signed"</span></div>
+      <div class="sb-tile"><span class="sb-tile-label">Close rate</span><span class="sb-tile-value" id="b-close-rate">—</span><span class="sb-tile-note">Deals ÷ calls taken</span></div>
+      <div class="sb-tile"><span class="sb-tile-label">Show rate</span><span class="sb-tile-value" id="b-show-rate">—</span><span class="sb-tile-note">Taken ÷ calls set</span></div>
+      <div class="sb-tile"><span class="sb-tile-label">Cash per call taken</span><span class="sb-tile-value" id="b-cpc">—</span><span class="sb-tile-note">Brand calls only</span></div>
+      <div class="sb-tile"><span class="sb-tile-label">Average deal</span><span class="sb-tile-value" id="b-avg">—</span><span class="sb-tile-note">Cash ÷ deals closed</span></div>
+    </section>
+    <section class="sb-card">
+      <h2>Closers on brand calls</h2>
+      <div class="sb-scroll">
+        <table class="sb-table">
+          <thead><tr><th>Closer</th><th>Calls set</th><th>Taken</th><th>Show rate</th><th>Signed</th><th>Follow-ups</th><th>Close rate</th><th>Cash</th><th>Cash / call</th></tr></thead>
+          <tbody id="b-closers"></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="sb-card">
+      <h2>Brand cash by month</h2>
+      <p class="sb-sub">Every month on record, for the closer picked above.</p>
+      <div id="b-monthly" class="sb-chart"></div>
+    </section>
+    <details>
+      <summary>How these numbers are counted</summary>
+      <ul>
+        <li>Source: the closers' Brand EOC form, one row per form submitted. Test entries are left out. Brand names, emails, notes and recordings are not on this page.</li>
+        <li>Outcomes: Signed = deal closed. Not signed = call taken, no deal. Follow-up = call taken, still open. No show = counts toward calls set, not calls taken.</li>
+        <li>Close rate = signed ÷ calls taken. Show rate = calls taken ÷ calls set.</li>
+      </ul>
+    </details>
+  </div>
   <p class="sb-foot" id="foot">—</p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
