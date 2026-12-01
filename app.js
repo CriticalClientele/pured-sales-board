@@ -194,12 +194,6 @@
     if (![...cs.options].some((o) => o.value === state.closer)) state.closer = '';
     cs.value = state.closer;
     cs.onchange = () => { state.closer = cs.value; render(); };
-    const last = d3.max(calls, (r) => r.date);
-    if (last) {
-      const days = Math.round((Date.now() - Date.parse(last + 'T12:00:00')) / 86400000);
-      $('last-logged').textContent = d3.utcFormat('%b %-d, %Y')(new Date(last + 'T00:00:00Z'));
-      $('stale-warning').hidden = days <= 10;
-    }
     $('foot').textContent = 'Loaded ' + new Date().toLocaleString() + ' · ' + calls.length + ' EOC rows';
   }
 
