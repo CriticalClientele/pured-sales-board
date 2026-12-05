@@ -183,7 +183,7 @@
     return grid.filter((r) => r.some((x) => x.trim() !== '')).map((r) => {
       const o = get(r, 'outcome').toLowerCase();
       const noShow = /no.?show/.test(o);
-      const signed = /^signed|\bsigned\b/.test(o) && !/not/.test(o);
+      const signed = /\b(signed|closed)\b/.test(o) && !/not/.test(o); // brand form logs "Taken - Closed"
       const follow = /follow/.test(o);
       return {
         date: isoDate(get(r, 'date')), closer: get(r, 'closer') || 'Unknown', cash: Number(get(r, 'cash').replace(/[^0-9.]/g, '')) || 0,
